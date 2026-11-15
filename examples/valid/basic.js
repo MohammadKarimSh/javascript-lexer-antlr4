@@ -108,6 +108,7 @@ null;
 "Quote: \"";
 'Quote: \'';
 "Backslash: \\\\";
+var sara = "\x4A \u00A9 \u{1F600}";
 
 // 12. Template Literals
 `Hello World`;

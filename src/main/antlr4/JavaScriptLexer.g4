@@ -245,10 +245,9 @@ SINGLE_LINE_COMMENT
  UNCLOSED_COMMENT
      : '/*' ( ~[*] | '*' ~[/] )* '*'* EOF
      ;
-HTML_COMMENT        : '<!--' ~[\r\n]* ;
-
+HTML_COMMENT : {getCharPositionInLine() == 0}? '<!--' ~[\r\n]* ;
 // ================= 10. White space =================
-WS : [ \t\r\n\f\u000B\u00A0\uFEFF]+ -> skip ;
+WS : [ \t\r\n\f]+ -> skip ;
 
 // ================= 11. Invalid characters =================
 ERROR_CHAR : . ;
