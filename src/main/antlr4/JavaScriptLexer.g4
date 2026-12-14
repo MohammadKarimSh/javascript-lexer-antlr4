@@ -52,6 +52,7 @@ FUNCTION   : 'function' ;
 IF         : 'if' ;
 IMPORT     : 'import' ;
 IN         : 'in' ;
+OF         : 'of';
 INSTANCEOF : 'instanceof' ;
 NEW        : 'new' ;
 RETURN     : 'return' ;
@@ -275,7 +276,9 @@ fragment UnicodeEscape
     ;
 
 // ================= 9. Comments =================
-HASHBANG_COMMENT    : {getCharIndex() == 0}? '#!' ~[\r\n]* ;
+HASHBANG_COMMENT : {getCharIndex() == 0}? '#!' ~[\r\n]* -> channel(HIDDEN) ;
+
+
 SINGLE_LINE_COMMENT
      : '//' ~[\r\n]* -> channel(HIDDEN)
      ;
@@ -287,7 +290,8 @@ SINGLE_LINE_COMMENT
  UNCLOSED_COMMENT
      : '/*' ( ~[*] | '*' ~[/] )* '*'* EOF
      ;
-HTML_COMMENT : {getCharPositionInLine() == 0}? '<!--' ~[\r\n]* ;
+HTML_COMMENT     : {getCharPositionInLine() == 0}? '<!--' ~[\r\n]* -> channel(HIDDEN) ;
+
 // ================= 10. White space =================
 WS : [ \t\r\n\f]+ -> skip ;
 
