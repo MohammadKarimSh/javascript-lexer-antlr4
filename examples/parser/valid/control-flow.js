@@ -1,52 +1,82 @@
-// if / else
-if (x > 5) {
-    console.log("big");
+
+// 1. if / else
+if (x > 10) {
+    console.log("Greater");
 } else {
-    console.log("small");
+    console.log("Smaller");
 }
 
-// switch
+// 2. if / else if / else
+if (x > 10) {
+    first();
+} else if (x > 5) {
+    second();
+} else {
+    third();
+}
+
+// 3. switch / case / default
 switch (day) {
     case 1:
         console.log("Monday");
         break;
     case 2:
-        console.log("Tuesday");
+    case 3:
+        console.log("Other day");
         break;
     default:
-        console.log("Other");
+        console.log("Unknown");
 }
 
-// for
+// 4. for
 for (let i = 0; i < 5; i++) {
     console.log(i);
 }
 
-// for-in
-for (let key in object) {
+// 5. for with multiple variables
+for (let i = 0, j = 10; i < j; i++) {
+    console.log(i);
+}
+
+// 6. for-in
+for (let key in user) {
     console.log(key);
 }
 
-// for-of
-for (let item of items) {
+// 7. for-of
+for (const item of items) {
     console.log(item);
 }
 
-// while
+// 8. while
 while (x < 10) {
     x++;
 }
 
-// do-while
+// 9. do-while
 do {
-    x--;
-} while (x > 0);
+    x++;
+} while (x < 10);
 
-// try / catch / finally
+// 10. try / catch / finally
 try {
     doSomething();
 } catch (error) {
     console.log(error);
+} finally {
+    cleanup();
+}
+
+// 11. catch without parameter
+try {
+    doSomething();
+} catch {
+    handleError();
+}
+
+// 12. try / finally
+try {
+    doSomething();
 } finally {
     cleanup();
 }

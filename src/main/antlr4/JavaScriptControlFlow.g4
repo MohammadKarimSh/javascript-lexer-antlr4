@@ -8,45 +8,56 @@ options {
 
 // if / else
 ifStatement
-    : IF LPAREN expression RPAREN statement
-      (ELSE statement)?
+    : IF LPAREN expressionSequence RPAREN statement (ELSE statement)?
     ;
 
 // switch / case / default
 switchStatement
-    : SWITCH LPAREN expression RPAREN
-      LBRACE switchClause* RBRACE
+    : SWITCH LPAREN expressionSequence RPAREN
+      LBRACE caseClause* (defaultClause caseClause*)? RBRACE
     ;
 
-switchClause
-    : CASE expression COLON statement*
-    | DEFAULT COLON statement*
+caseClause
+    : CASE expressionSequence COLON statement*
     ;
 
-// for loop
+defaultClause
+    : DEFAULT COLON statement*
+    ;
+
+// for
 forStatement
-    : FOR LPAREN expression? SEMICOLON
-      expression? SEMICOLON expression?
+    : FOR LPAREN forInitializer? SEMICOLON
+      expressionSequence? SEMICOLON
+      expressionSequence?
       RPAREN statement
     ;
-// for-in loop
+
+forInitializer
+    : VAR variableDeclarationList
+    | LET variableDeclarationList
+    | CONST constDeclarationList
+    | expressionSequence
+    ;
+
+// for-in
 forInStatement
-    : FOR LPAREN expression IN expression RPAREN statement
+    : FOR LPAREN (forDeclaration | expression) IN expressionSequence RPAREN statement
     ;
 
-// for-of loop
+// for-of / for await-of
 forOfStatement
-    : FOR LPAREN expression OF expression RPAREN statement
+    : FOR AWAIT? LPAREN (forDeclaration | expression) OF expression RPAREN statement
     ;
 
-// while loop
+// while
 whileStatement
-    : WHILE LPAREN expression RPAREN statement
+    : WHILE LPAREN expressionSequence RPAREN statement
     ;
 
-// do-while loop
+// do-while
 doWhileStatement
-    : DO statement WHILE LPAREN expression RPAREN SEMICOLON
+    : DO statement WHILE LPAREN expressionSequence RPAREN SEMICOLON?
     ;
 
 // block
@@ -54,12 +65,21 @@ block
     : LBRACE statement* RBRACE
     ;
 
+// labels
+labelledStatement
+    : identifier COLON statement
+    ;
+
 // try / catch / finally
 tryStatement
     : TRY block
-      CATCH LPAREN IDENTIFIER RPAREN block
-      (FINALLY block)?
-    | TRY block
-      FINALLY block
+      (
+          CATCH (LPAREN catchParameter RPAREN)? block (FINALLY block)?
+        | FINALLY block
+      )
     ;
 
+catchParameter
+    : bindingIdentifier
+    | bindingPattern
+    ;
