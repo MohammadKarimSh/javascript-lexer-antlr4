@@ -1,6 +1,35 @@
 lexer grammar JavaScriptLexer;
 
+@members {
+    private Token lastToken = null;
 
+    @Override
+    public Token nextToken() {
+        Token t = super.nextToken();
+        if (t.getChannel() == Token.DEFAULT_CHANNEL) {
+            lastToken = t;
+        }
+        return t;
+    }
+
+    // true => '/' يبدأ regex ، false => '/' قسمة
+    private boolean isRegexPossible() {
+        if (lastToken == null) return true;
+        switch (lastToken.getType()) {
+            case IDENTIFIER: case PRIVATE_IDENTIFIER:
+            case INTEGER: case FLOAT: case HEX_NUMBER:
+            case OCTAL_NUMBER: case BINARY_NUMBER: case BIGINT:
+            case STRING: case TEMPLATE_STRING: case REGEX:
+            case BOOLEAN_LITERAL: case NULL_LITERAL:
+            case THIS: case SUPER:
+            case RPAREN: case RBRACKET: case RBRACE:
+            case INC: case DEC:
+                return false;
+            default:
+                return true;
+        }
+    }
+}
 
 // 1. Reserved Keywords
 
@@ -156,6 +185,14 @@ fragment SubstPart
     | '//' ~[\r\n]*
     | ~[{}`'"]
     ;
+
+ REGEX : {isRegexPossible()}? '/' RegexFirstChar RegexChar* '/' [a-zA-Z]* ;
+
+ fragment RegexFirstChar : ~[\r\n\\/*[] | '\\' ~[\r\n] | RegexClass ;
+ fragment RegexChar      : ~[\r\n\\/[]  | '\\' ~[\r\n] | RegexClass ;
+ fragment RegexClass     : '[' ( ~[\r\n\]\\] | '\\' ~[\r\n] )* ']' ;
+
+
 // ================= 7. Operators =================
 // Assignment
 ASSIGN          : '=' ;
@@ -210,7 +247,7 @@ URSHIFT         : '>>>' ;
 
 // Misc
 ARROW           : '=>' ;
-OPTIONAL_CHAIN  : '?.' ;
+OPTIONAL_CHAIN  : '?.' {_input.LA(1) < '0' || _input.LA(1) > '9'}? ;
 QUESTION        : '?' ;
 COLON           : ':' ;
 ELLIPSIS        : '...' ;
@@ -227,10 +264,15 @@ COMMA           : ',' ;
 DOT             : '.' ;
 
 // ================= 8. Identifiers =================
-IDENTIFIER : IdentStart IdentPart* ;
+IDENTIFIER         : IdentStart IdentPart* ;
+PRIVATE_IDENTIFIER : '#' IdentStart IdentPart* ;
 
-fragment IdentStart : [a-zA-Z_$\p{L}] ;
-fragment IdentPart  : [a-zA-Z_$0-9\p{L}\p{N}] ;
+fragment IdentStart : [_$\p{L}] | UnicodeEscape ;
+fragment IdentPart  : [_$\p{L}\p{N}] | UnicodeEscape ;
+fragment UnicodeEscape
+    : '\\u' HEX_DIGIT HEX_DIGIT HEX_DIGIT HEX_DIGIT
+    | '\\u{' HEX_DIGIT+ '}'
+    ;
 
 // ================= 9. Comments =================
 HASHBANG_COMMENT    : {getCharIndex() == 0}? '#!' ~[\r\n]* ;
