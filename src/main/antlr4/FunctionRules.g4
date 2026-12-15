@@ -1,4 +1,5 @@
 parser grammar FunctionRules;
+import JavaScriptStatements;
 
 // =====================================================
 // 1. Function Declaration
@@ -33,6 +34,7 @@ locals [boolean generator = false, boolean entered = false]
           $entered = true;
       }
       functionBody
+    | asyncFunctionExpression
     ;
 finally {
     if ($entered) {
@@ -43,78 +45,40 @@ finally {
 // =====================================================
 // 3. Function Parameters
 // =====================================================
+
+// Parentheses are part of formalParameters. The reusable list rule omits
+// them so ExpressionRules can also use it for object methods/properties.
 formalParameters
-    : LPAREN
-      (
-          restParameter
-        | formalParameter (COMMA formalParameter)*
-          (COMMA restParameter | COMMA)?
-      )?
-      RPAREN
+    : LPAREN formalParameterList? RPAREN
     ;
 
+formalParameterList
+    : restParameter
+    | formalParameter (COMMA formalParameter)*
+      (COMMA restParameter | COMMA)?
+    ;
+
+// bindingTarget and binding patterns are owned by JavaScriptStatements.g4.
+// expression is owned by ExpressionRules.g4.
 formalParameter
-    : bindingPattern (ASSIGN singleExpression)?
+    : bindingTarget (ASSIGN expression)?
     ;
 
 restParameter
-    : ELLIPSIS bindingPattern
-    ;
-// =====================================================
-// 4. Binding Patterns / Destructuring
-// =====================================================
-
-bindingPattern
-    : IDENTIFIER
-    | objectBindingPattern
-    | arrayBindingPattern
-    ;
-
-objectBindingPattern
-    : LBRACE
-      (
-          restBindingProperty
-        | objectBindingProperty
-          (COMMA objectBindingProperty)*
-          (COMMA restBindingProperty | COMMA)?
-      )?
-      RBRACE
-    ;
-
-objectBindingProperty
-    : IDENTIFIER COLON bindingElement
-    | IDENTIFIER (ASSIGN singleExpression)?
-    ;
-
-restBindingProperty
-    : ELLIPSIS IDENTIFIER
-    ;
-
-arrayBindingPattern
-    : LBRACKET
-      (bindingElement? COMMA)*
-      (bindingElement | restBindingElement)?
-      RBRACKET
-    ;
-
-bindingElement
-    : bindingPattern (ASSIGN singleExpression)?
-    ;
-
-restBindingElement
-    : ELLIPSIS IDENTIFIER
+    : ELLIPSIS bindingTarget
     ;
 
 // =====================================================
-// 5. Function Body
+// 4. Function Body
 // =====================================================
 
+// statementList is supplied by the main JavaScriptParser grammar.
 functionBody
     : LBRACE statementList? RBRACE
     ;
 
 // =====================================================
-// 6. Arrow Functions
+// 5. Arrow Functions
 // =====================================================
 
 arrowFunction
@@ -142,17 +106,17 @@ finally {
 }
 
 arrowParameters
-    : IDENTIFIER
+    : bindingIdentifier
     | formalParameters
     ;
 
 arrowBody
     : functionBody
-    | singleExpression
+    | expression
     ;
 
 // =====================================================
-// 7. Async Functions
+// 6. Async Functions
 // =====================================================
 
 asyncFunctionDeclaration
@@ -190,35 +154,14 @@ finally {
 }
 
 // =====================================================
-// 8. IIFE
+// 7. IIFE and Higher-Order Calls
 // =====================================================
 
-iifeExpression
-    : LPAREN
-      (asyncFunctionExpression
-      | functionExpression
-      | arrowFunction)
-      RPAREN
-      LPAREN iifeArguments? RPAREN
-    ;
-
-iifeArguments
-    : singleExpression (COMMA singleExpression)*
-    ;
-
-// =====================================================
-// 9. Higher-Order Function Calls
-// Temporary until ExpressionRules integration
-// =====================================================
-
-higherOrderCallExpression
-    : higherOrderCallee LPAREN higherOrderArguments? RPAREN
-    ;
-
-higherOrderCallee
-    : IDENTIFIER (DOT IDENTIFIER)*
-    ;
-
-higherOrderArguments
-    : singleExpression (COMMA singleExpression)*
-    ;
+// No dedicated parser rules are needed here:
+// - IIFEs such as (function () {})() and ((x) => x)() are parsed by
+//   ExpressionRules.expression's generic `expression arguments` alternative.
+// - Higher-order calls such as items.map(callback) use the same call rule;
+//   whether the callee accepts/returns functions is semantic, not syntactic.
+//
+// functionExpression includes asyncFunctionExpression above so async function
+// expressions can also appear inside parentheses and be called as IIFEs.
