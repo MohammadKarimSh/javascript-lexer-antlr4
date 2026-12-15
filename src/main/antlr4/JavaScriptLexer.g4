@@ -1,69 +1,6 @@
 lexer grammar JavaScriptLexer;
-tokens { TEMPLATE_EXPR_END }
-@members {
-    private final java.util.Deque<Integer> templateBraceDepth =
-        new java.util.ArrayDeque<>();
 
-    @Override
-    public Token nextToken() {
-        Token token = super.nextToken();
 
-        if (token != null && token.getType() != Token.EOF) {
-            updateLinePosition(token.getText());
-        }
-
-        return token;
-    }
-
-    private void updateLinePosition(String text) {
-        if (text == null || text.isEmpty()) {
-            return;
-        }
-
-        int extraLines = 0;
-        int lastExtraTerminatorEnd = -1;
-
-        for (int i = 0; i < text.length();) {
-            int cp = text.codePointAt(i);
-            int width = Character.charCount(cp);
-            int nextIndex = i + width;
-
-            if (cp == '\r') {
-                boolean followedByLF =
-                    nextIndex < text.length()
-                    && text.codePointAt(nextIndex) == '\n';
-
-                if (!followedByLF) {
-                    extraLines++;
-                    lastExtraTerminatorEnd = nextIndex;
-                }
-            }
-            else if (cp == 0x2028 || cp == 0x2029) {
-                extraLines++;
-                lastExtraTerminatorEnd = nextIndex;
-            }
-            else if (cp == '\n') {
-                // ANTLR already counts LF and resets the column.
-                lastExtraTerminatorEnd = -1;
-            }
-
-            i = nextIndex;
-        }
-
-        if (extraLines > 0) {
-            setLine(getLine() + extraLines);
-
-            if (lastExtraTerminatorEnd >= 0) {
-                setCharPositionInLine(
-                    text.codePointCount(
-                        lastExtraTerminatorEnd,
-                        text.length()
-                    )
-                );
-            }
-        }
-    }
-}
 
 // 1. Reserved Keywords
 
@@ -184,16 +121,17 @@ fragment LineTerminator
     : '\r\n'
     | '\r'
     | '\n'
-    | '\u2028'
-    | '\u2029'
     ;
 
 // ================= 6. Template literals =================
-// ================= 6. Template literals =================
-
-TEMPLATE_START
-    : '`' -> pushMode(TEMPLATE)
+TEMPLATE_STRING
+    : Template
     ;
+
+UNCLOSED_TEMPLATE
+    : '`' ( '\\' . | ~[`\\] )* EOF
+    ;
+
 fragment Template
     : '`' TemplatePart* '`'
     ;
@@ -280,28 +218,8 @@ ELLIPSIS        : '...' ;
 // Punctuation
 LPAREN          : '(' ;
 RPAREN          : ')' ;
-LBRACE
-    : '{' {
-        if (!templateBraceDepth.isEmpty()) {
-            templateBraceDepth.push(templateBraceDepth.pop() + 1);
-        }
-    }
-    ;
-
-RBRACE
-    : '}' {
-        if (!templateBraceDepth.isEmpty()) {
-            int depth = templateBraceDepth.pop();
-
-            if (depth == 0) {
-                setType(TEMPLATE_EXPR_END);
-                popMode();
-            } else {
-                templateBraceDepth.push(depth - 1);
-            }
-        }
-    }
-    ;
+LBRACE          : '{' ;
+RBRACE          : '}' ;
 LBRACKET        : '[' ;
 RBRACKET        : ']' ;
 SEMICOLON       : ';' ;
@@ -313,59 +231,23 @@ IDENTIFIER : IdentStart IdentPart* ;
 
 fragment IdentStart : [a-zA-Z_$\p{L}] ;
 fragment IdentPart  : [a-zA-Z_$0-9\p{L}\p{N}] ;
+
 // ================= 9. Comments =================
-
-HASHBANG_COMMENT
-    : {getCharIndex() == 0}? '#!'
-      ~[\r\n\u2028\u2029]*
-    ;
-
+HASHBANG_COMMENT    : {getCharIndex() == 0}? '#!' ~[\r\n]* ;
 SINGLE_LINE_COMMENT
-    : '//' ~[\r\n\u2028\u2029]*
-      -> channel(HIDDEN)
-    ;
+     : '//' ~[\r\n]* -> channel(HIDDEN)
+     ;
 
-MULTI_LINE_COMMENT
-    : '/*' .*? '*/'
-      -> channel(HIDDEN)
-    ;
+ MULTI_LINE_COMMENT
+     : '/*' .*? '*/' -> channel(HIDDEN)
+     ;
 
-UNCLOSED_COMMENT
-    : '/*' ( ~[*] | '*' ~[/] )* '*'* EOF
-    ;
-
-HTML_COMMENT
-    : {getCharPositionInLine() == 0}?
-      '<!--' ~[\r\n\u2028\u2029]*
-    ;
+ UNCLOSED_COMMENT
+     : '/*' ( ~[*] | '*' ~[/] )* '*'* EOF
+     ;
+HTML_COMMENT : {getCharPositionInLine() == 0}? '<!--' ~[\r\n]* ;
 // ================= 10. White space =================
+WS : [ \t\r\n\f]+ -> skip ;
 
-LINE_TERMINATOR
-    : LineTerminator
-    ;
-
-WS
-    : [ \t\f]+ -> skip
-    ;
 // ================= 11. Invalid characters =================
 ERROR_CHAR : . ;
-// ================= Template mode =================
-mode TEMPLATE;
-
-TEMPLATE_END
-    : '`' -> popMode
-    ;
-
-TEMPLATE_EXPR_START
-    : '${' { templateBraceDepth.push(0); } -> pushMode(DEFAULT_MODE)
-    ;
-
-// Must be before TEMPLATE_TEXT.
-// Detects remaining template content that reaches EOF without a closing backtick.
-UNCLOSED_TEMPLATE
-    : ( '\\' . | '\\' | ~[`\\] )+ EOF -> popMode
-    ;
-
-TEMPLATE_TEXT
-    : ( '\\' . | ~[`\\$] | '$' {_input.LA(1) != '{'}? )+
-    ;
