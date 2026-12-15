@@ -9,41 +9,6 @@ options {
 import com.compiler.parser.engine.JavaScriptParserBase;
 }
 
-@members {
-    // يمنع البدايات التي تفسرها JavaScript كبلوك أو تصريح،
-    // ويمنع الخلط بين let [ وبين تصريح let مع ArrayBindingPattern.
-    private boolean expressionStatementStartAllowed() {
-        org.antlr.v4.runtime.Token first = _input.LT(1);
-
-        if (first == null || first.getType() == org.antlr.v4.runtime.Token.EOF) {
-            return true;
-        }
-
-        int type = first.getType();
-
-        if (type == LBRACE || type == FUNCTION || type == CLASS) {
-            return false;
-        }
-
-        org.antlr.v4.runtime.Token second = _input.LT(2);
-
-        if (type == LET && second != null && second.getType() == LBRACKET) {
-            return false;
-        }
-
-        // async function ممنوعة كبداية لتعبير؛
-        // إذا وُجد سطر جديد بينهما، لا نطبق هذا المنع.
-        if ("async".equals(first.getText())
-                && second != null
-                && "function".equals(second.getText())
-                && second.getLine() == first.getLine()) {
-            return false;
-        }
-
-        return true;
-    }
-}
-
 import ExpressionRules;
 
 
@@ -169,10 +134,8 @@ forBinding
     : bindingTarget
     ;
 
-
-// expressionSequence وexpression مصدرهما ExpressionRules.g4
 expressionStatement
-    : {expressionStatementStartAllowed()}? expressionSequence eos
+    : expressionSequence eos
     ;
 
 returnStatement

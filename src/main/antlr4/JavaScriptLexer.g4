@@ -403,7 +403,7 @@ HTML_COMMENT
 // ================= 10. White space =================
 
 LINE_TERMINATOR
-    : LineTerminator
+    : LineTerminator -> channel(HIDDEN)
     ;
 
 WS
