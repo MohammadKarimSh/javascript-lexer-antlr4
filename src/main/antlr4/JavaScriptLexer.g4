@@ -1,36 +1,105 @@
 lexer grammar JavaScriptLexer;
-
+tokens { TEMPLATE_EXPR_END }
 @members {
+    private final java.util.Deque<Integer> templateBraceDepth =
+        new java.util.ArrayDeque<>();
+
     private Token lastToken = null;
 
     @Override
     public Token nextToken() {
-        Token t = super.nextToken();
-        if (t.getChannel() == Token.DEFAULT_CHANNEL) {
-            lastToken = t;
+        Token token = super.nextToken();
+
+        if (token != null && token.getType() != Token.EOF) {
+            updateLinePosition(token.getText());
+
+            if (token.getChannel() == Token.DEFAULT_CHANNEL) {
+                lastToken = token;
+            }
         }
-        return t;
+
+        return token;
     }
 
-    // true => '/' يبدأ regex ، false => '/' قسمة
+    private void updateLinePosition(String text) {
+        if (text == null || text.isEmpty()) {
+            return;
+        }
+
+        int extraLines = 0;
+        int lastExtraTerminatorEnd = -1;
+
+        for (int i = 0; i < text.length();) {
+            int cp = text.codePointAt(i);
+            int nextIndex = i + Character.charCount(cp);
+
+            if (cp == '\r') {
+                boolean followedByLF =
+                    nextIndex < text.length()
+                    && text.codePointAt(nextIndex) == '\n';
+
+                if (!followedByLF) {
+                    extraLines++;
+                    lastExtraTerminatorEnd = nextIndex;
+                }
+            } else if (cp == 0x2028 || cp == 0x2029) {
+                extraLines++;
+                lastExtraTerminatorEnd = nextIndex;
+            } else if (cp == '\n') {
+                lastExtraTerminatorEnd = -1;
+            }
+
+            i = nextIndex;
+        }
+
+        if (extraLines > 0) {
+            setLine(getLine() + extraLines);
+
+            if (lastExtraTerminatorEnd >= 0) {
+                setCharPositionInLine(
+                    text.codePointCount(
+                        lastExtraTerminatorEnd,
+                        text.length()
+                    )
+                );
+            }
+        }
+    }
+
+    // true => '/' starts a RegExp, false => division
     private boolean isRegexPossible() {
-        if (lastToken == null) return true;
+        if (lastToken == null) {
+            return true;
+        }
+
         switch (lastToken.getType()) {
-            case IDENTIFIER: case PRIVATE_IDENTIFIER:
-            case INTEGER: case FLOAT: case HEX_NUMBER:
-            case OCTAL_NUMBER: case BINARY_NUMBER: case BIGINT:
-            case STRING: case TEMPLATE_STRING: case REGEX:
-            case BOOLEAN_LITERAL: case NULL_LITERAL:
-            case THIS: case SUPER:
-            case RPAREN: case RBRACKET: case RBRACE:
-            case INC: case DEC:
+            case IDENTIFIER:
+            case PRIVATE_IDENTIFIER:
+            case INTEGER:
+            case FLOAT:
+            case HEX_NUMBER:
+            case OCTAL_NUMBER:
+            case BINARY_NUMBER:
+            case BIGINT:
+            case STRING:
+            case REGEX:
+            case TEMPLATE_END:
+            case BOOLEAN_LITERAL:
+            case NULL_LITERAL:
+            case THIS:
+            case SUPER:
+            case RPAREN:
+            case RBRACKET:
+            case RBRACE:
+            case INC:
+            case DEC:
                 return false;
+
             default:
                 return true;
         }
     }
 }
-
 // 1. Reserved Keywords
 
 BREAK      : 'break' ;
@@ -121,7 +190,7 @@ STRING
     | '\'' SQChar* '\''
     ;
 
-// Unclosed strings: stop at an unescaped line terminator or EOF
+// strings: stop at an unescaped line terminator or EOF
 UNCLOSED_DOUBLE_STRING
     : '"' DQChar* '\\'? LineTerminator
     | '"' DQChar* '\\'? EOF
@@ -134,34 +203,33 @@ UNCLOSED_SINGLE_STRING
 
 // Characters allowed inside double-quoted strings
 fragment DQChar
-    : ~["\\\r\n]
-    | '\\' LineTerminator       // Line continuation
-    | '\\' ~[\r\n]             // Escape sequence
+    : ~["\\\r\n\u2028\u2029]
+    | '\\' LineTerminator
+    | '\\' ~[\r\n\u2028\u2029]
     ;
 
 // Characters allowed inside single-quoted strings
 fragment SQChar
-    : ~['\\\r\n]
-    | '\\' LineTerminator       // Line continuation
-    | '\\' ~[\r\n]             // Escape sequence
+    : ~['\\\r\n\u2028\u2029]
+    | '\\' LineTerminator
+    | '\\' ~[\r\n\u2028\u2029]
     ;
-
+    
 // Supports LF, CRLF and CR
 fragment LineTerminator
     : '\r\n'
     | '\r'
     | '\n'
+    | '\u2028'
+    | '\u2029'
     ;
 
 // ================= 6. Template literals =================
-TEMPLATE_STRING
-    : Template
-    ;
+// ================= 6. Template literals =================
 
-UNCLOSED_TEMPLATE
-    : '`' ( '\\' . | ~[`\\] )* EOF
+TEMPLATE_START
+    : '`' -> pushMode(TEMPLATE)
     ;
-
 fragment Template
     : '`' TemplatePart* '`'
     ;
@@ -256,8 +324,28 @@ ELLIPSIS        : '...' ;
 // Punctuation
 LPAREN          : '(' ;
 RPAREN          : ')' ;
-LBRACE          : '{' ;
-RBRACE          : '}' ;
+LBRACE
+    : '{' {
+        if (!templateBraceDepth.isEmpty()) {
+            templateBraceDepth.push(templateBraceDepth.pop() + 1);
+        }
+    }
+    ;
+
+RBRACE
+    : '}' {
+        if (!templateBraceDepth.isEmpty()) {
+            int depth = templateBraceDepth.pop();
+
+            if (depth == 0) {
+                setType(TEMPLATE_EXPR_END);
+                popMode();
+            } else {
+                templateBraceDepth.push(depth - 1);
+            }
+        }
+    }
+    ;
 LBRACKET        : '[' ;
 RBRACKET        : ']' ;
 SEMICOLON       : ';' ;
@@ -265,35 +353,81 @@ COMMA           : ',' ;
 DOT             : '.' ;
 
 // ================= 8. Identifiers =================
-IDENTIFIER         : IdentStart IdentPart* ;
-PRIVATE_IDENTIFIER : '#' IdentStart IdentPart* ;
+PRIVATE_IDENTIFIER
+    : '#' IdentStart IdentPart*
+    ;
 
-fragment IdentStart : [_$\p{L}] | UnicodeEscape ;
-fragment IdentPart  : [_$\p{L}\p{N}] | UnicodeEscape ;
+IDENTIFIER
+    : IdentStart IdentPart*
+    ;
+
+fragment IdentStart
+    : [_$\p{L}] | UnicodeEscape
+    ;
+
+fragment IdentPart
+    : [_$\p{L}\p{N}] | UnicodeEscape
+    ;
+
 fragment UnicodeEscape
     : '\\u' HEX_DIGIT HEX_DIGIT HEX_DIGIT HEX_DIGIT
     | '\\u{' HEX_DIGIT+ '}'
     ;
 
 // ================= 9. Comments =================
-HASHBANG_COMMENT : {getCharIndex() == 0}? '#!' ~[\r\n]* -> channel(HIDDEN) ;
 
-
+HASHBANG_COMMENT
+    : {getCharIndex() == 0}? '#!'
+      ~[\r\n\u2028\u2029]*
+      -> channel(HIDDEN)
+    ;
 SINGLE_LINE_COMMENT
-     : '//' ~[\r\n]* -> channel(HIDDEN)
-     ;
+    : '//' ~[\r\n\u2028\u2029]*
+      -> channel(HIDDEN)
+    ;
 
- MULTI_LINE_COMMENT
-     : '/*' .*? '*/' -> channel(HIDDEN)
-     ;
+MULTI_LINE_COMMENT
+    : '/*' .*? '*/'
+      -> channel(HIDDEN)
+    ;
 
- UNCLOSED_COMMENT
-     : '/*' ( ~[*] | '*' ~[/] )* '*'* EOF
-     ;
-HTML_COMMENT     : {getCharPositionInLine() == 0}? '<!--' ~[\r\n]* -> channel(HIDDEN) ;
+UNCLOSED_COMMENT
+    : '/*' ( ~[*] | '*' ~[/] )* '*'* EOF
+    ;
 
+HTML_COMMENT
+    : {getCharPositionInLine() == 0}?
+      '<!--' ~[\r\n\u2028\u2029]*
+      -> channel(HIDDEN)
+    ;
 // ================= 10. White space =================
-WS : [ \t\r\n\f]+ -> skip ;
 
+LINE_TERMINATOR
+    : LineTerminator
+    ;
+
+WS
+    : [ \t\f]+ -> skip
+    ;
 // ================= 11. Invalid characters =================
 ERROR_CHAR : . ;
+// ================= Template mode =================
+mode TEMPLATE;
+
+TEMPLATE_END
+    : '`' -> popMode
+    ;
+
+TEMPLATE_EXPR_START
+    : '${' { templateBraceDepth.push(0); } -> pushMode(DEFAULT_MODE)
+    ;
+
+// Must be before TEMPLATE_TEXT.
+// Detects remaining template content that reaches EOF without a closing backtick.
+UNCLOSED_TEMPLATE
+    : ( '\\' . | '\\' | ~[`\\] )+ EOF -> popMode
+    ;
+
+TEMPLATE_TEXT
+    : ( '\\' . | ~[`\\$] | '$' {_input.LA(1) != '{'}? )+
+    ;
