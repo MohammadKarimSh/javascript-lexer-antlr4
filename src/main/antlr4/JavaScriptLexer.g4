@@ -214,7 +214,7 @@ fragment SQChar
     | '\\' LineTerminator
     | '\\' ~[\r\n\u2028\u2029]
     ;
-
+    
 // Supports LF, CRLF and CR
 fragment LineTerminator
     : '\r\n'
