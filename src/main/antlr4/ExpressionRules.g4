@@ -1,5 +1,15 @@
 parser grammar ExpressionRules;
 
+@parser::members {
+    private boolean notLineTerminator() {
+        int i = _input.index();
+        if (i <= 0) return true;
+        Token prev = _input.get(i - 1);
+        Token cur  = _input.LT(1);
+        return prev.getLine() == cur.getLine();
+    }
+}
+
 options { tokenVocab = JavaScriptLexer; }
 
 // Entry rule for local testing only (the real `program` belongs to Member 5)
@@ -23,7 +33,7 @@ expression
     | expression LBRACKET expressionSequence RBRACKET
     | expression arguments
     // level 2: postfix
-    | expression (INC | DEC)
+    | expression {notLineTerminator()}? (INC | DEC)
     // level 3: unary (right)
     | (NOT | BIT_NOT | PLUS | MINUS | INC | DEC
        | TYPEOF | VOID | DELETE | AWAIT) expression
@@ -136,7 +146,7 @@ propertyName
     ;
 
 identifier
-    : IDENTIFIER | LET | AWAIT | YIELD
+    : IDENTIFIER | LET | AWAIT | YIELD | OF
     ;
 
 identifierName
@@ -146,6 +156,7 @@ identifierName
     | IMPORT | IN | INSTANCEOF | NEW | RETURN | SUPER | SWITCH | THIS | THROW
     | TRY | TYPEOF | VOID | WHILE | WITH | AWAIT | YIELD
     | VAR | LET | CONST | BOOLEAN_LITERAL | NULL_LITERAL
+    | OF
     ;
 
 // ---------- TEMPORARY STUBS (owned by other members; their versions override these) ----------
