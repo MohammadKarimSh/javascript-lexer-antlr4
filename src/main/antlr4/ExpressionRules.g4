@@ -1,21 +1,13 @@
 parser grammar ExpressionRules;
 
-@parser::members {
-    private boolean notLineTerminator() {
-        int i = _input.index();
-        if (i <= 0) return true;
-        Token prev = _input.get(i - 1);
-        Token cur  = _input.LT(1);
-        return prev.getLine() == cur.getLine();
-    }
+options {
+    tokenVocab = JavaScriptLexer;
+    superClass = JavaScriptParserBase;
 }
 
-options { tokenVocab = JavaScriptLexer; }
-
-// Entry rule for local testing only (the real `program` belongs to Member 5)
-expressionsEntry
-    : (expressionSequence SEMICOLON?)* EOF
-    ;
+@header {
+import com.compiler.parser.engine.JavaScriptParserBase;
+}
 
 // comma operator
 expressionSequence
@@ -33,7 +25,7 @@ expression
     | expression LBRACKET expressionSequence RBRACKET
     | expression arguments
     // level 2: postfix
-    | expression {notLineTerminator()}? (INC | DEC)
+    | expression {!lineTerminatorAhead()}? (INC | DEC)
     // level 3: unary (right)
     | (NOT | BIT_NOT | PLUS | MINUS | INC | DEC
        | TYPEOF | VOID | DELETE | AWAIT) expression
@@ -95,15 +87,17 @@ primary
     | identifier
     | LPAREN expressionSequence RPAREN
     ;
+
 yieldExpression
     : YIELD ({!lineTerminatorAhead()}? MUL? expression)?
     ;
+
 newExpression
     : NEW newTarget arguments?
     ;
 
 newTarget
-    : (primary)
+    : primary
       ( DOT (identifierName | PRIVATE_IDENTIFIER)
       | LBRACKET expressionSequence RBRACKET )*
     ;
@@ -162,8 +156,7 @@ identifierName
     | OF
     ;
 
-// ---------- TEMPORARY STUBS (owned by other members; their versions override these) ----------
-// Template literals
+// Template literals (لسا ما لقيت لهم تعريف عند حدا ثاني)
 templateLiteral
     : TEMPLATE_START templateLiteralPart* TEMPLATE_END
     ;
@@ -171,7 +164,4 @@ templateLiteral
 templateLiteralPart
     : TEMPLATE_TEXT
     | TEMPLATE_EXPR_START expressionSequence TEMPLATE_EXPR_END
-    ;functionExpression    : FUNCTION identifier? LPAREN formalParameterList? RPAREN functionBody ;
-arrowFunction         : (identifier | LPAREN formalParameterList? RPAREN) ARROW (functionBody | expression) ;
-formalParameterList   : identifier (COMMA identifier)* ;
-functionBody          : LBRACE RBRACE ;
+    ;
