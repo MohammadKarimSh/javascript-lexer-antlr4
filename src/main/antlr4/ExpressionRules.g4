@@ -50,10 +50,8 @@ expression
     // level 10
     | expression OR expression
     | expression NULLISH expression
-    // level 11: conditional (right)
-    | <assoc=right> expression QUESTION expression COLON expression
-    // level 12: assignment (right)
-    | <assoc=right> expression assignmentOperator expression
+    // level 11-12: conditional + assignment (same level, right)
+    | <assoc=right> expression (QUESTION expression COLON | assignmentOperator) expression
     // base case
     | primary
     ;
