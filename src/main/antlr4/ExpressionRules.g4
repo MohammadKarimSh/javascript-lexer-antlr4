@@ -76,6 +76,9 @@ argument
 primary
     : arrowFunction
     | functionExpression
+    | classExpression
+    | dynamicImport
+    | importMeta
     | newExpression
     | templateLiteral
     | arrayLiteral
