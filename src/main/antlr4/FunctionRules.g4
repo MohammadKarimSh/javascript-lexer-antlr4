@@ -1,4 +1,6 @@
+
 parser grammar FunctionRules;
+
 import JavaScriptStatements;
 
 // =====================================================
@@ -6,48 +8,22 @@ import JavaScriptStatements;
 // =====================================================
 
 functionDeclaration
-locals [boolean generator = false, boolean entered = false]
-    : FUNCTION (MUL {$generator = true;})?
-      IDENTIFIER formalParameters
-      {
-          enterFunctionContext(false, $generator);
-          $entered = true;
-      }
-      functionBody
+    : FUNCTION MUL? IDENTIFIER formalParameters functionBody
     ;
-finally {
-    if ($entered) {
-        exitFunctionContext();
-    }
-}
 
 // =====================================================
 // 2. Function Expression
 // =====================================================
 
 functionExpression
-locals [boolean generator = false, boolean entered = false]
-    : FUNCTION (MUL {$generator = true;})?
-      IDENTIFIER? formalParameters
-      {
-          enterFunctionContext(false, $generator);
-          $entered = true;
-      }
-      functionBody
+    : FUNCTION MUL? IDENTIFIER? formalParameters functionBody
     | asyncFunctionExpression
     ;
-finally {
-    if ($entered) {
-        exitFunctionContext();
-    }
-}
 
 // =====================================================
 // 3. Function Parameters
 // =====================================================
 
-// Parentheses are part of formalParameters. The reusable list rule omits
-// them so ExpressionRules can also use it for object methods/properties.
 formalParameters
     : LPAREN formalParameterList? RPAREN
     ;
@@ -58,8 +34,6 @@ formalParameterList
       (COMMA restParameter | COMMA)?
     ;
 
-// bindingTarget and binding patterns are owned by JavaScriptStatements.g4.
-// expression is owned by ExpressionRules.g4.
 formalParameter
     : bindingTarget (ASSIGN expression)?
     ;
@@ -72,7 +46,6 @@ restParameter
 // 4. Function Body
 // =====================================================
 
-// statementList is supplied by the main JavaScriptParser grammar.
 functionBody
     : LBRACE statementList? RBRACE
     ;
@@ -80,30 +53,13 @@ functionBody
 // =====================================================
 // 5. Arrow Functions
 // =====================================================
-
 arrowFunction
-locals [boolean entered = false]
-    : {asyncAhead()}? IDENTIFIER arrowParameters ARROW
-      {
-          enterFunctionContext(true, false);
-          $entered = true;
-      }
-      arrowBody
+    : {asyncAhead()}? IDENTIFIER arrowParameters ARROW arrowBody
         # AsyncArrowFunction
 
-    | arrowParameters ARROW
-      {
-          enterFunctionContext(false, false);
-          $entered = true;
-      }
-      arrowBody
+    | arrowParameters ARROW arrowBody
         # OrdinaryArrowFunction
     ;
-finally {
-    if ($entered) {
-        exitFunctionContext();
-    }
-}
 
 arrowParameters
     : bindingIdentifier
@@ -118,50 +74,12 @@ arrowBody
 // =====================================================
 // 6. Async Functions
 // =====================================================
-
 asyncFunctionDeclaration
-locals [boolean generator = false, boolean entered = false]
     : {asyncAhead()}? IDENTIFIER FUNCTION
-      (MUL {$generator = true;})?
-      IDENTIFIER formalParameters
-      {
-          enterFunctionContext(true, $generator);
-          $entered = true;
-      }
-      functionBody
+      MUL? IDENTIFIER formalParameters functionBody
     ;
-finally {
-    if ($entered) {
-        exitFunctionContext();
-    }
-}
 
 asyncFunctionExpression
-locals [boolean generator = false, boolean entered = false]
     : {asyncAhead()}? IDENTIFIER FUNCTION
-      (MUL {$generator = true;})?
-      IDENTIFIER? formalParameters
-      {
-          enterFunctionContext(true, $generator);
-          $entered = true;
-      }
-      functionBody
+      MUL? IDENTIFIER? formalParameters functionBody
     ;
-finally {
-    if ($entered) {
-        exitFunctionContext();
-    }
-}
-
-// =====================================================
-// 7. IIFE and Higher-Order Calls
-// =====================================================
-
-// No dedicated parser rules are needed here:
-// - IIFEs such as (function () {})() and ((x) => x)() are parsed by
-//   ExpressionRules.expression's generic `expression arguments` alternative.
-// - Higher-order calls such as items.map(callback) use the same call rule;
-//   whether the callee accepts/returns functions is semantic, not syntactic.
-//
-// functionExpression includes asyncFunctionExpression above so async function
-// expressions can also appear inside parentheses and be called as IIFEs.

@@ -91,10 +91,13 @@ primary
     | THIS
     | SUPER
     | literal
+    | yieldExpression
     | identifier
     | LPAREN expressionSequence RPAREN
     ;
-
+yieldExpression
+    : YIELD ({!lineTerminatorAhead()}? MUL? expression)?
+    ;
 newExpression
     : NEW newTarget arguments?
     ;
@@ -160,8 +163,15 @@ identifierName
     ;
 
 // ---------- TEMPORARY STUBS (owned by other members; their versions override these) ----------
-templateLiteral       : TEMPLATE_STRING ;
-functionExpression    : FUNCTION identifier? LPAREN formalParameterList? RPAREN functionBody ;
+// Template literals
+templateLiteral
+    : TEMPLATE_START templateLiteralPart* TEMPLATE_END
+    ;
+
+templateLiteralPart
+    : TEMPLATE_TEXT
+    | TEMPLATE_EXPR_START expressionSequence TEMPLATE_EXPR_END
+    ;functionExpression    : FUNCTION identifier? LPAREN formalParameterList? RPAREN functionBody ;
 arrowFunction         : (identifier | LPAREN formalParameterList? RPAREN) ARROW (functionBody | expression) ;
 formalParameterList   : identifier (COMMA identifier)* ;
 functionBody          : LBRACE RBRACE ;
