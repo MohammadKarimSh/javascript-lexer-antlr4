@@ -24,9 +24,6 @@ CLASSES=build/classes
 rm -rf build
 mkdir -p "$GEN_LEXER/${LEXER_PKG//.//}" "$GEN_PARSER/${PARSER_PKG//.//}" "$CLASSES"
 
-# ANTLR keeps the grammar's relative path under -o, so run it from inside the
-# grammar folder with bare file names: that puts JavaScriptLexer.tokens exactly
-# where -lib points (otherwise: "implicit definition of token ..." warnings).
 LEXER_OUT="$ROOT/$GEN_LEXER/${LEXER_PKG//.//}"
 PARSER_OUT="$ROOT/$GEN_PARSER/${PARSER_PKG//.//}"
 
@@ -39,11 +36,8 @@ echo "==> [2/3] Parser (tokenVocab from the fresh .tokens)"
       -lib "$LEXER_OUT" -o "$PARSER_OUT" JavaScriptParser.g4 )
 
 echo "==> [3/3] javac"
-SOURCES=$(find src/main/java "$GEN_PARSER" -name '*.java')
-# If the project already keeps its own generated lexer in src/, don't compile a second copy.
-if ! find src/main/java -name 'JavaScriptLexer.java' | grep -q .; then
-  SOURCES="$SOURCES $(find "$GEN_LEXER" -name '*.java')"
-fi
+SOURCES=$(find src/main/java -name '*.java' ! -path '*/lexer/generated/*')
+SOURCES="$SOURCES $(find "$GEN_LEXER" "$GEN_PARSER" -name '*.java')"
 # shellcheck disable=SC2086
 javac -encoding UTF-8 -cp "$ANTLR_JAR" -d "$CLASSES" $SOURCES
 
