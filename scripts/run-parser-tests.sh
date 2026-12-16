@@ -60,8 +60,8 @@ tree() {
   run - --lisp <<<"$2"
   if grep -Eq -- "$3" <<<"$OUT"; then ok "$1"; else bad "$1" "$OUT"; fi
 }
-tree "a - b + c is left-associative: (a - b) + c" 'a - b + c;' '\(singleExpression \(singleExpression \(singleExpression a\) - \(singleExpression b\)\) \+ \(singleExpression c\)\)'
-tree "a + 1; is one expressionStatement"          'a + 1;'     '\(expressionStatement \(singleExpression .* \+ .*\) ;\)'
+tree "a - b + c is left-associative: (a - b) + c" 'a - b + c;' '\(expression \(expression \(expression \(primary \(identifier a\)\)\) - \(expression \(primary \(identifier b\)\)\)\) [+] \(expression \(primary \(identifier c\)\)\)\)'
+tree "a + 1; is one expressionStatement" 'a + 1;' '\(expressionStatement \(expressionSequence \(expression .* [+] .*\) \(eos ;\)\)'
 tree "two statements give two statement nodes"    'a; b;'      '\(statement .*\) \(statement '
 tree "empty program parses"                       ''           '\(program <EOF>\)'
 
