@@ -1,19 +1,46 @@
 lexer grammar JavaScriptLexer;
-tokens { TEMPLATE_EXPR_END }
+tokens { TEMPLATE_EXPR_END, UNCLOSED_TEMPLATE }
 @members {
     private final java.util.Deque<Integer> templateBraceDepth =
         new java.util.ArrayDeque<>();
 
+    private final java.util.Deque<Boolean> controlParens = new java.util.ArrayDeque<>();
+    private boolean afterControl, afterProperty;
     private Token lastToken = null;
+
+    @Override
+    public void reset() {
+        super.reset();
+        templateBraceDepth.clear();
+        controlParens.clear();
+        lastToken = null;
+        afterControl = afterProperty = false;
+    }
 
     @Override
     public Token nextToken() {
         Token token = super.nextToken();
 
+        // EOF may occur in template text or inside an interpolation.
+        if (token.getType() == Token.EOF && !_modeStack.isEmpty()) {
+            _modeStack.clear();
+            mode(DEFAULT_MODE);
+            templateBraceDepth.clear();
+            CommonToken error = new CommonToken(token);
+            error.setType(UNCLOSED_TEMPLATE);
+            return error;
+        }
         if (token != null && token.getType() != Token.EOF) {
             updateLinePosition(token.getText());
 
             if (token.getChannel() == Token.DEFAULT_CHANNEL) {
+                int previous = lastToken == null ? Token.EOF : lastToken.getType();
+                if (token.getType() == LPAREN) {
+                    controlParens.push(!afterProperty && (previous == IF || previous == WHILE
+                        || previous == FOR || previous == WITH || previous == SWITCH || previous == CATCH));
+                }
+                afterControl = token.getType() == RPAREN && !controlParens.isEmpty() && controlParens.pop();
+                afterProperty = previous == DOT || previous == OPTIONAL_CHAIN;
                 lastToken = token;
             }
         }
@@ -67,11 +94,36 @@ tokens { TEMPLATE_EXPR_END }
     }
 
     // true => '/' starts a RegExp, false => division
+    // UnicodeEscape guarantees the digit count and delimiters.
+    private void validateIdentifierEscapes() {
+        String name = getText();
+        int start = name.startsWith("#") ? 1 : 0;
+        for (int i = name.indexOf('\\'); i >= 0; i = name.indexOf('\\', i + 1)) {
+            boolean braced = name.charAt(i + 2) == '{';
+            int end = braced ? name.indexOf('}', i + 3) : i + 6;
+            int cp = 0;
+            for (int j = i + (braced ? 3 : 2); j < end; j++) {
+                cp = cp * 16 + Character.digit(name.charAt(j), 16);
+                if (cp > Character.MAX_CODE_POINT) {
+                    setType(ERROR_CHAR);
+                    return;
+                }
+            }
+            if (cp == '$' || cp == '_' || Character.isUnicodeIdentifierStart(cp)) continue;
+            if (i > start && (cp == 0x200C || cp == 0x200D ||
+                    (Character.isUnicodeIdentifierPart(cp) && !Character.isIdentifierIgnorable(cp)))) continue;
+            setType(ERROR_CHAR);
+            return;
+        }
+    }
+
     private boolean isRegexPossible() {
         if (lastToken == null) {
             return true;
         }
 
+        if (afterControl) return true;
+        if (afterProperty) return false;
         switch (lastToken.getType()) {
             case IDENTIFIER:
             case PRIVATE_IDENTIFIER:
@@ -225,41 +277,15 @@ fragment LineTerminator
     ;
 
 // ================= 6. Template literals =================
-// ================= 6. Template literals =================
 
 TEMPLATE_START
     : '`' -> pushMode(TEMPLATE)
     ;
-fragment Template
-    : '`' TemplatePart* '`'
-    ;
-
-fragment TemplatePart
-    : '\\' .
-    | TemplateSubst
-    | ~[`\\$]
-    | '$'
-    ;
-
-fragment TemplateSubst
-    : '${' SubstPart* '}'
-    ;
-
-fragment SubstPart
-    : Template
-    | '{' SubstPart* '}'
-    | '"' DQChar* '"'
-    | '\'' SQChar* '\''
-    | '/*' .*? '*/'
-    | '//' ~[\r\n]*
-    | ~[{}`'"]
-    ;
-
  REGEX : {isRegexPossible()}? '/' RegexFirstChar RegexChar* '/' [a-zA-Z]* ;
 
- fragment RegexFirstChar : ~[\r\n\\/*[] | '\\' ~[\r\n] | RegexClass ;
- fragment RegexChar      : ~[\r\n\\/[]  | '\\' ~[\r\n] | RegexClass ;
- fragment RegexClass     : '[' ( ~[\r\n\]\\] | '\\' ~[\r\n] )* ']' ;
+ fragment RegexFirstChar : ~[\r\n\u2028\u2029\\/*[] | '\\' ~[\r\n\u2028\u2029] | RegexClass ;
+ fragment RegexChar      : ~[\r\n\u2028\u2029\\/[]  | '\\' ~[\r\n\u2028\u2029] | RegexClass ;
+ fragment RegexClass     : '[' ( ~[\r\n\u2028\u2029\]\\] | '\\' ~[\r\n\u2028\u2029] )* ']' ;
 
 
 // ================= 7. Operators =================
@@ -354,19 +380,19 @@ DOT             : '.' ;
 
 // ================= 8. Identifiers =================
 PRIVATE_IDENTIFIER
-    : '#' IdentStart IdentPart*
+    : '#' IdentStart IdentPart* { validateIdentifierEscapes(); }
     ;
 
 IDENTIFIER
-    : IdentStart IdentPart*
+    : IdentStart IdentPart* { validateIdentifierEscapes(); }
     ;
 
 fragment IdentStart
-    : [_$\p{L}] | UnicodeEscape
+    : [_$\p{ID_Start}] | UnicodeEscape
     ;
 
 fragment IdentPart
-    : [_$\p{L}\p{N}] | UnicodeEscape
+    : [$\p{ID_Continue}\u200C\u200D] | UnicodeEscape
     ;
 
 fragment UnicodeEscape
@@ -407,7 +433,7 @@ LINE_TERMINATOR
     ;
 
 WS
-    : [ \t\f]+ -> skip
+    : [\p{Zs}\t\f\u000B\uFEFF]+ -> skip
     ;
 // ================= 11. Invalid characters =================
 ERROR_CHAR : . ;
@@ -422,12 +448,8 @@ TEMPLATE_EXPR_START
     : '${' { templateBraceDepth.push(0); } -> pushMode(DEFAULT_MODE)
     ;
 
-// Must be before TEMPLATE_TEXT.
-// Detects remaining template content that reaches EOF without a closing backtick.
-UNCLOSED_TEMPLATE
-    : ( '\\' . | '\\' | ~[`\\] )+ EOF -> popMode
-    ;
-
 TEMPLATE_TEXT
     : ( '\\' . | ~[`\\$] | '$' {_input.LA(1) != '{'}? )+
     ;
+// Keep a trailing backslash in the unfinished template until EOF.
+TEMPLATE_TRAILING_ESCAPE : '\\' EOF -> type(TEMPLATE_TEXT) ;

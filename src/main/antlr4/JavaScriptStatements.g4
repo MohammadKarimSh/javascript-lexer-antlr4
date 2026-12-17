@@ -135,7 +135,7 @@ forBinding
     ;
 
 expressionStatement
-    : expressionSequence eos
+    : {_input.LA(1) != CLASS}? expressionSequence eos
     ;
 
 returnStatement

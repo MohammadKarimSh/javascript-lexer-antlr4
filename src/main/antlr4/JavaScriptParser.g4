@@ -5,7 +5,7 @@ options {
     superClass = JavaScriptParserBase;
 }
 
-import FunctionRules, JavaScriptControlFlow, JavaScriptStatements, ExpressionRules;
+import JavaScriptClasses, JavaScriptModules, FunctionRules, JavaScriptControlFlow, JavaScriptStatements, ExpressionRules;
 
 @header {
 import com.compiler.parser.engine.JavaScriptParserBase;
@@ -13,7 +13,7 @@ import com.compiler.parser.engine.JavaScriptParserBase;
 
 // ===================== Member 5: entry point =====================
 program
-    : statementList? EOF
+    : (importDeclaration | exportDeclaration | statement)* EOF
     ;
 
 statementList
@@ -32,6 +32,7 @@ statement
     | doWhileStatement
     | tryStatement
     | labelledStatement
+    | classDeclaration
     | functionDeclaration
     | asyncFunctionDeclaration
     | member2Statement
