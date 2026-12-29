@@ -54,6 +54,25 @@ expect_out "error at 1:5 for 'a + ;'"        examples/parser/invalid/syntax/02-m
 expect_out "error at 2:5 for the 2nd line"   examples/parser/invalid/syntax/04-error-on-line-2.js   "Error at 2:5 "
 expect_out "lexical error at 1:5 for '3x'"   examples/parser/invalid/lexical/01-invalid-number.js   "Error at 1:5 "
 
+run - --negative-tests=2 <<'CASES'
+const x = 1;
+// if () {}
+let a = ;
+x = 1;
+CASES
+if [[ $CODE -eq 1 && "$OUT" == *"3 cases, 2 syntax errors, 1 failed"* && $(grep -c '^Line ' <<<"$OUT") -eq 3 ]]; then
+  ok "one result per negative test, including unexpected acceptance"
+else
+  bad "negative test summary" "$OUT"
+fi
+
+run - --negative-tests=1 --error-trees <<<'let badBin = 1 + * 2;'
+if [[ $CODE -eq 0 && "$OUT" == *"program"* && "$OUT" == *"<error: '*'>"* ]]; then
+  ok "negative test tree marks unexpected token"
+else
+  bad "negative test tree" "$OUT"
+fi
+
 echo "== tree structure"
 # tree <name> <source> <regex that must match the LISP tree>
 tree() {

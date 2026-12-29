@@ -12,12 +12,10 @@ import com.compiler.parser.engine.JavaScriptParserBase;
 import ExpressionRules;
 
 
-// قاعدة مؤقتة للاختبار المحلي فقط
 statementsEntry
     : member2Statement* EOF
     ;
 
-// القاعدة التي سيستدعيها JavaScriptParser الأساسي
 member2Statement
     : variableStatement
     | expressionStatement
@@ -30,7 +28,6 @@ member2Statement
     ;
 
 
-// تصريحات var وlet وconst العادية.
 variableStatement
     : VAR variableDeclarationList eos
     | LET variableDeclarationList eos
@@ -41,8 +38,6 @@ variableDeclarationList
     : variableDeclaration (COMMA variableDeclaration)*
     ;
 
-// var وlet يسمحان بترك قيمة التهيئة عند استخدام اسم عادي.
-// أما BindingPattern مثل [a,b] أو {x} فيحتاج قيمة تهيئة.
 variableDeclaration
     : bindingIdentifier (ASSIGN expression)?
     | bindingPattern ASSIGN expression
@@ -52,7 +47,6 @@ constDeclarationList
     : constDeclaration (COMMA constDeclaration)*
     ;
 
-// const يحتاج قيمة تهيئة، سواء كان الاسم عاديًا أو نمطًا.
 constDeclaration
     : bindingTarget ASSIGN expression
     ;
@@ -62,8 +56,6 @@ bindingTarget
     | bindingPattern
     ;
 
-// نستخدم identifier الموجودة في ExpressionRules.g4.
-// فيها IDENTIFIER وLET وAWAIT وYIELD حسب قواعد مشروعكم.
 bindingIdentifier
     : identifier
     ;
@@ -73,11 +65,7 @@ bindingPattern
     | objectBindingPattern
     ;
 
-// أمثلة:
-// [a, b]
-// [a, , b]
-// [a = 1, ...rest]
-// [first, {name}, ...remaining]
+
 arrayBindingPattern
     : LBRACKET
       (bindingElement? COMMA)*
@@ -89,11 +77,7 @@ bindingRestElement
     : ELLIPSIS bindingIdentifier
     ;
 
-// أمثلة:
-// {x}
-// {x: newName}
-// {x = defaultValue}
-// {nested: {name}, ...rest}
+
 objectBindingPattern
     : LBRACE
       (
@@ -121,11 +105,7 @@ bindingElement
     ;
 
 
-// يستعملها العضو 3 في for-in وfor-of.
-// الصيغة هنا بلا initializer عمدًا:
-// for (const item of items)
-// for (let [a, b] of pairs)
-// for (var {x} in object)
+
 forDeclaration
     : (VAR | LET | CONST) forBinding
     ;
@@ -163,7 +143,6 @@ emptyStatement
     ;
 
 
-// فاصلة منقوطة مكتوبة، أو موضع تسمح فيه قواعد المشروع بالإدراج التلقائي.
 eos
     : SEMICOLON
     | {

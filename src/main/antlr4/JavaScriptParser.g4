@@ -12,7 +12,7 @@ import com.compiler.parser.engine.JavaScriptParserBase;
 }
 
 // ===================== Member 5: entry point =====================
-program
+programS
     : (importDeclaration | exportDeclaration | statement)* EOF
     ;
 
