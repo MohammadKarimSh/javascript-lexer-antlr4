@@ -8,7 +8,7 @@ import JavaScriptStatements;
 // =====================================================
 
 functionDeclaration
-    : FUNCTION MUL? IDENTIFIER formalParameters functionBody
+    : FUNCTION MUL? IDENTIFIER formalParameters functionBody # BuildFunctionDeclaration
     ;
 
 // =====================================================
@@ -16,8 +16,8 @@ functionDeclaration
 // =====================================================
 
 functionExpression
-    : FUNCTION MUL? IDENTIFIER? formalParameters functionBody
-    | asyncFunctionExpression
+    : FUNCTION MUL? IDENTIFIER? formalParameters functionBody # FunctionExpressionFromFUNCTION
+    | asyncFunctionExpression # FunctionExpressionFromAsyncFunctionExpression
     ;
 
 // =====================================================
@@ -25,21 +25,21 @@ functionExpression
 // =====================================================
 
 formalParameters
-    : LPAREN formalParameterList? RPAREN
+    : LPAREN formalParameterList? RPAREN # BuildFormalParameters
     ;
 
 formalParameterList
-    : restParameter
+    : restParameter # FormalParameterListFromRestParameter
     | formalParameter (COMMA formalParameter)*
-      (COMMA restParameter | COMMA)?
+      (COMMA restParameter | COMMA)? # FormalParameterListFromFormalParameter
     ;
 
 formalParameter
-    : bindingTarget (ASSIGN expression)?
+    : bindingTarget (ASSIGN expression)? # BuildFormalParameter
     ;
 
 restParameter
-    : ELLIPSIS bindingTarget
+    : ELLIPSIS bindingTarget # BuildRestParameter
     ;
 
 // =====================================================
@@ -47,28 +47,25 @@ restParameter
 // =====================================================
 
 functionBody
-    : LBRACE statementList? RBRACE
+    : LBRACE statementList? RBRACE # BuildFunctionBody
     ;
 
 // =====================================================
 // 5. Arrow Functions
 // =====================================================
 arrowFunction
-    : {asyncAhead()}? IDENTIFIER arrowParameters ARROW arrowBody
-        # AsyncArrowFunction
-
-    | arrowParameters ARROW arrowBody
-        # OrdinaryArrowFunction
+    : {asyncAhead()}? IDENTIFIER arrowParameters ARROW arrowBody # AsyncArrowFunction
+    | arrowParameters ARROW arrowBody # OrdinaryArrowFunction
     ;
 
 arrowParameters
-    : bindingIdentifier
-    | formalParameters
+    : bindingIdentifier # ArrowParametersFromBindingIdentifier
+    | formalParameters # ArrowParametersFromFormalParameters
     ;
 
 arrowBody
-    : functionBody
-    | expression
+    : functionBody # ArrowBodyFromFunctionBody
+    | expression # ArrowBodyFromExpression
     ;
 
 // =====================================================
@@ -76,10 +73,10 @@ arrowBody
 // =====================================================
 asyncFunctionDeclaration
     : {asyncAhead()}? IDENTIFIER FUNCTION
-      MUL? IDENTIFIER formalParameters functionBody
+      MUL? IDENTIFIER formalParameters functionBody # BuildAsyncFunctionDeclaration
     ;
 
 asyncFunctionExpression
     : {asyncAhead()}? IDENTIFIER FUNCTION
-      MUL? IDENTIFIER? formalParameters functionBody
+      MUL? IDENTIFIER? formalParameters functionBody # BuildAsyncFunctionExpression
     ;

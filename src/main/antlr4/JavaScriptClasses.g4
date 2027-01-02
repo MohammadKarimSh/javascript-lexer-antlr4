@@ -5,66 +5,66 @@ options {
 }
 
 classDeclaration
-    : CLASS bindingIdentifier classTail
+    : CLASS bindingIdentifier classTail # BuildClassDeclaration
     ;
 
 classExpression
-    : CLASS bindingIdentifier? classTail
+    : CLASS bindingIdentifier? classTail # BuildClassExpression
     ;
 
 classTail
-    : (EXTENDS expression)? classBody
+    : (EXTENDS expression)? classBody # BuildClassTail
     ;
 
 classBody
-    : LBRACE classElement* RBRACE
+    : LBRACE classElement* RBRACE # BuildClassBody
     ;
 
 classElement
-    : SEMICOLON
-    | classStaticModifier? classMember
+    : SEMICOLON # ClassElementFromSEMICOLON
+    | classStaticModifier? classMember # ClassElementFromClassStaticModifier
     ;
 
 classStaticModifier
     : {"static".equals(_input.LT(1).getText())}?
-      IDENTIFIER
+      IDENTIFIER # BuildClassStaticModifier
     ;
 
 classMember
-    : classConstructor
-    | classGetter
-    | classSetter
-    | classMethod
-    | classField
+    : classConstructor # ClassMemberFromClassConstructor
+    | classGetter # ClassMemberFromClassGetter
+    | classSetter # ClassMemberFromClassSetter
+    | classMethod # ClassMemberFromClassMethod
+    | classField # ClassMemberFromClassField
     ;
 
 classConstructor
     : {"constructor".equals(_input.LT(1).getText())}?
-      IDENTIFIER formalParameters functionBody
+      IDENTIFIER formalParameters functionBody # BuildClassConstructor
     ;
 
 classMethod
     : MUL? classMemberName
-      formalParameters functionBody
+      formalParameters functionBody # BuildClassMethod
     ;
 
 classGetter
     : {"get".equals(_input.LT(1).getText())}?
       IDENTIFIER classMemberName
-      LPAREN RPAREN functionBody
+      LPAREN RPAREN functionBody # BuildClassGetter
     ;
 
 classSetter
     : {"set".equals(_input.LT(1).getText())}?
       IDENTIFIER classMemberName
-      LPAREN formalParameter RPAREN functionBody
+      LPAREN formalParameter RPAREN functionBody # BuildClassSetter
     ;
 
 classField
-    : classMemberName (ASSIGN expression)? eos
+    : classMemberName (ASSIGN expression)? eos # BuildClassField
     ;
 
 classMemberName
-    : propertyName
-    | PRIVATE_IDENTIFIER
+    : propertyName # ClassMemberNameFromPropertyName
+    | PRIVATE_IDENTIFIER # ClassMemberNameFromPRIVATE_IDENTIFIER
     ;

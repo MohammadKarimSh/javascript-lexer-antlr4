@@ -1,0 +1,4 @@
+--- Syntax Errors: 2 ---
+Error at 1:5 no viable alternative at input 'x'
+Error at 1:9 mismatched input ';' expecting {'class', 'delete', 'function', 'import', 'of', 'new', 'super', 'this', 'typeof', 'void', 'await', 'yield', 'let', BOOLEAN_LITERAL, 'null', BIGINT, HEX_NUMBER, OCTAL_NUMBER, BINARY_NUMBER, FLOAT, INTEGER, STRING, TEMPLATE_START, REGEX, '++', '--', '+', '-', '!', '~', '(', '{', '[', IDENTIFIER}
+FAILED: 2 syntax error(s)

@@ -1,0 +1,108 @@
+Program
+  body:
+    ClassDeclaration
+      id: Identifier [Point]
+      superClass: Identifier [Base]
+      body: ClassBody
+        body:
+          PropertyDefinition
+            key: PrivateIdentifier [#x]
+            value: Literal [0]
+            computed: false
+            static: false
+          MethodDefinition
+            key: Identifier [constructor]
+            value: FunctionExpression
+              id: null
+              params:
+                Identifier [x]
+              body: BlockStatement
+                body:
+                  ExpressionStatement
+                    expression: CallExpression
+                      callee: Super
+                      arguments: []
+                      optional: false
+                  ExpressionStatement
+                    expression: AssignmentExpression
+                      operator: =
+                      left: MemberExpression
+                        object: ThisExpression
+                        property: PrivateIdentifier [#x]
+                        computed: false
+                        optional: false
+                      right: Identifier [x]
+              async: false
+              generator: false
+            kind: constructor
+            computed: false
+            static: false
+          MethodDefinition
+            key: Identifier [make]
+            value: FunctionExpression
+              id: null
+              params:
+                Identifier [x]
+              body: BlockStatement
+                body:
+                  ReturnStatement
+                    argument: NewExpression
+                      callee: Identifier [Point]
+                      arguments:
+                        Identifier [x]
+              async: false
+              generator: false
+            kind: method
+            computed: false
+            static: true
+          MethodDefinition
+            key: Identifier [x]
+            value: FunctionExpression
+              id: null
+              params: []
+              body: BlockStatement
+                body:
+                  ReturnStatement
+                    argument: MemberExpression
+                      object: ThisExpression
+                      property: PrivateIdentifier [#x]
+                      computed: false
+                      optional: false
+              async: false
+              generator: false
+            kind: get
+            computed: false
+            static: false
+          MethodDefinition
+            key: Identifier [x]
+            value: FunctionExpression
+              id: null
+              params:
+                Identifier [v]
+              body: BlockStatement
+                body:
+                  ExpressionStatement
+                    expression: AssignmentExpression
+                      operator: =
+                      left: MemberExpression
+                        object: ThisExpression
+                        property: PrivateIdentifier [#x]
+                        computed: false
+                        optional: false
+                      right: Identifier [v]
+              async: false
+              generator: false
+            kind: set
+            computed: false
+            static: false
+    VariableDeclaration
+      kind: const
+      declarations:
+        VariableDeclarator
+          id: Identifier [Other]
+          init: ClassExpression
+            id: null
+            superClass: null
+            body: ClassBody
+              body: []
+OK: parsed without errors

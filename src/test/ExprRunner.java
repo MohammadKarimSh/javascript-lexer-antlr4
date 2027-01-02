@@ -1,5 +1,5 @@
 import com.compiler.lexer.generated.JavaScriptLexer;
-import com.compiler.lexer.generated.JavaScriptParser;
+import com.compiler.parser.generated.JavaScriptParser;
 import org.antlr.v4.runtime.*;
 import org.antlr.v4.runtime.tree.ParseTree;
 import java.nio.file.Paths;

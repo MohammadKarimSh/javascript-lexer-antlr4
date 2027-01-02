@@ -13,56 +13,56 @@ import ExpressionRules;
 
 
 statementsEntry
-    : member2Statement* EOF
+    : member2Statement* EOF # BuildStatementsEntry
     ;
 
 member2Statement
-    : variableStatement
-    | expressionStatement
-    | returnStatement
-    | breakStatement
-    | continueStatement
-    | throwStatement
-    | debuggerStatement
-    | emptyStatement
+    : variableStatement # Member2StatementFromVariableStatement
+    | expressionStatement # Member2StatementFromExpressionStatement
+    | returnStatement # Member2StatementFromReturnStatement
+    | breakStatement # Member2StatementFromBreakStatement
+    | continueStatement # Member2StatementFromContinueStatement
+    | throwStatement # Member2StatementFromThrowStatement
+    | debuggerStatement # Member2StatementFromDebuggerStatement
+    | emptyStatement # Member2StatementFromEmptyStatement
     ;
 
 
 variableStatement
-    : VAR variableDeclarationList eos
-    | LET variableDeclarationList eos
-    | CONST constDeclarationList eos
+    : VAR variableDeclarationList eos # VariableStatementFromVAR
+    | LET variableDeclarationList eos # VariableStatementFromLET
+    | CONST constDeclarationList eos # VariableStatementFromCONST
     ;
 
 variableDeclarationList
-    : variableDeclaration (COMMA variableDeclaration)*
+    : variableDeclaration (COMMA variableDeclaration)* # BuildVariableDeclarationList
     ;
 
 variableDeclaration
-    : bindingIdentifier (ASSIGN expression)?
-    | bindingPattern ASSIGN expression
+    : bindingIdentifier (ASSIGN expression)? # VariableDeclarationFromBindingIdentifier
+    | bindingPattern ASSIGN expression # VariableDeclarationFromBindingPattern
     ;
 
 constDeclarationList
-    : constDeclaration (COMMA constDeclaration)*
+    : constDeclaration (COMMA constDeclaration)* # BuildConstDeclarationList
     ;
 
 constDeclaration
-    : bindingTarget ASSIGN expression
+    : bindingTarget ASSIGN expression # BuildConstDeclaration
     ;
 
 bindingTarget
-    : bindingIdentifier
-    | bindingPattern
+    : bindingIdentifier # BindingTargetFromBindingIdentifier
+    | bindingPattern # BindingTargetFromBindingPattern
     ;
 
 bindingIdentifier
-    : identifier
+    : identifier # BuildBindingIdentifier
     ;
 
 bindingPattern
-    : arrayBindingPattern
-    | objectBindingPattern
+    : arrayBindingPattern # BindingPatternFromArrayBindingPattern
+    | objectBindingPattern # BindingPatternFromObjectBindingPattern
     ;
 
 
@@ -70,11 +70,11 @@ arrayBindingPattern
     : LBRACKET
       (bindingElement? COMMA)*
       (bindingElement | bindingRestElement)?
-      RBRACKET
+      RBRACKET # BuildArrayBindingPattern
     ;
 
 bindingRestElement
-    : ELLIPSIS bindingIdentifier
+    : ELLIPSIS bindingIdentifier # BuildBindingRestElement
     ;
 
 
@@ -85,69 +85,69 @@ objectBindingPattern
           (COMMA ELLIPSIS bindingIdentifier)?
         | ELLIPSIS bindingIdentifier
       )?
-      RBRACE
+      RBRACE # BuildObjectBindingPattern
     ;
 
 bindingProperty
-    : bindingPropertyName COLON bindingElement
-    | bindingIdentifier (ASSIGN expression)?
+    : bindingPropertyName COLON bindingElement # BindingPropertyFromBindingPropertyName
+    | bindingIdentifier (ASSIGN expression)? # BindingPropertyFromBindingIdentifier
     ;
 
 bindingPropertyName
-    : identifierName
-    | STRING
-    | numericLiteral
-    | LBRACKET expression RBRACKET
+    : identifierName # BindingPropertyNameFromIdentifierName
+    | STRING # BindingPropertyNameFromSTRING
+    | numericLiteral # BindingPropertyNameFromNumericLiteral
+    | LBRACKET expression RBRACKET # BindingPropertyNameFromLBRACKET
     ;
 
 bindingElement
-    : bindingTarget (ASSIGN expression)?
+    : bindingTarget (ASSIGN expression)? # BuildBindingElement
     ;
 
 
 
 forDeclaration
-    : (VAR | LET | CONST) forBinding
+    : (VAR | LET | CONST) forBinding # BuildForDeclaration
     ;
 
 forBinding
-    : bindingTarget
+    : bindingTarget # BuildForBinding
     ;
 
 expressionStatement
-    : {_input.LA(1) != CLASS}? expressionSequence eos
+    : {_input.LA(1) != CLASS}? expressionSequence eos # BuildExpressionStatement
     ;
 
 returnStatement
-    : RETURN ({!lineTerminatorAhead()}? expressionSequence)? eos
+    : RETURN ({!lineTerminatorAhead()}? expressionSequence)? eos # BuildReturnStatement
     ;
 
 breakStatement
-    : BREAK ({!lineTerminatorAhead()}? IDENTIFIER)? eos
+    : BREAK ({!lineTerminatorAhead()}? IDENTIFIER)? eos # BuildBreakStatement
     ;
 
 continueStatement
-    : CONTINUE ({!lineTerminatorAhead()}? IDENTIFIER)? eos
+    : CONTINUE ({!lineTerminatorAhead()}? IDENTIFIER)? eos # BuildContinueStatement
     ;
 
 throwStatement
-    : THROW {!lineTerminatorAhead()}? expressionSequence eos
+    : THROW {!lineTerminatorAhead()}? expressionSequence eos # BuildThrowStatement
     ;
 
 debuggerStatement
-    : DEBUGGER eos
+    : DEBUGGER eos # BuildDebuggerStatement
     ;
 
 emptyStatement
-    : SEMICOLON
+    : SEMICOLON # BuildEmptyStatement
     ;
 
 
 eos
-    : SEMICOLON
+    : SEMICOLON # EosFromSEMICOLON
     | {
         lineTerminatorAhead()
         || closeBrace()
         || getCurrentToken().getType() == org.antlr.v4.runtime.Token.EOF
-      }?
+      }? # EosFromLineTerminatorAhead
     ;

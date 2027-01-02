@@ -12,28 +12,28 @@ import com.compiler.parser.engine.JavaScriptParserBase;
 }
 
 // ===================== Member 5: entry point =====================
-programS
-    : (importDeclaration | exportDeclaration | statement)* EOF
+program
+    : (importDeclaration | exportDeclaration | statement)* EOF # BuildProgram
     ;
 
 statementList
-    : statement+
+    : statement+ # BuildStatementList
     ;
 
 // Member 5: dispatch to the team grammars.
 statement
-    : block
-    | ifStatement
-    | switchStatement
-    | forStatement
-    | forInStatement
-    | forOfStatement
-    | whileStatement
-    | doWhileStatement
-    | tryStatement
-    | labelledStatement
-    | classDeclaration
-    | functionDeclaration
-    | asyncFunctionDeclaration
-    | member2Statement
+    : block # StatementFromBlock
+    | ifStatement # StatementFromIfStatement
+    | switchStatement # StatementFromSwitchStatement
+    | forStatement # StatementFromForStatement
+    | forInStatement # StatementFromForInStatement
+    | forOfStatement # StatementFromForOfStatement
+    | whileStatement # StatementFromWhileStatement
+    | doWhileStatement # StatementFromDoWhileStatement
+    | tryStatement # StatementFromTryStatement
+    | labelledStatement # StatementFromLabelledStatement
+    | classDeclaration # StatementFromClassDeclaration
+    | functionDeclaration # StatementFromFunctionDeclaration
+    | asyncFunctionDeclaration # StatementFromAsyncFunctionDeclaration
+    | member2Statement # StatementFromMember2Statement
     ;

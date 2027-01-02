@@ -1,0 +1,50 @@
+Program
+  body:
+    VariableDeclaration
+      kind: let
+      declarations:
+        VariableDeclarator
+          id: Identifier [s]
+          init: BinaryExpression
+            operator: +
+            left: Identifier [a]
+            right: Identifier [b]
+        VariableDeclarator
+          id: Identifier [y]
+          init: null
+    FunctionDeclaration
+      id: Identifier [add]
+      params:
+        Identifier [a]
+        Identifier [b]
+      body: BlockStatement
+        body:
+          VariableDeclaration
+            kind: let
+            declarations:
+              VariableDeclarator
+                id: Identifier [s]
+                init: BinaryExpression
+                  operator: +
+                  left: Identifier [a]
+                  right: Identifier [b]
+          ReturnStatement
+            argument: Identifier [s]
+      async: false
+      generator: false
+    VariableDeclaration
+      kind: const
+      declarations:
+        VariableDeclarator
+          id: Identifier [total]
+          init: BinaryExpression
+            operator: +
+            left: BinaryExpression
+              operator: +
+              left: Literal [1]
+              right: Literal [2]
+            right: BinaryExpression
+              operator: *
+              left: Literal [3]
+              right: Literal [4]
+OK: parsed without errors

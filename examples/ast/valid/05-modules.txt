@@ -1,0 +1,48 @@
+Program
+  body:
+    ImportDeclaration
+      specifiers:
+        ImportDefaultSpecifier
+          local: Identifier [main]
+        ImportSpecifier
+          imported: Identifier [read]
+          local: Identifier [get]
+      source: Literal ["lib"]
+    ImportDeclaration
+      specifiers:
+        ImportNamespaceSpecifier
+          local: Identifier [tools]
+      source: Literal ["util"]
+    ExportNamedDeclaration
+      declaration: VariableDeclaration
+        kind: const
+        declarations:
+          VariableDeclarator
+            id: Identifier [path]
+            init: MemberExpression
+              object: MetaProperty
+                meta: Identifier [import]
+                property: Identifier [meta]
+              property: Identifier [url]
+              computed: false
+              optional: false
+      specifiers: []
+      source: null
+    ExportNamedDeclaration
+      declaration: null
+      specifiers:
+        ExportSpecifier
+          local: Identifier [get]
+          exported: Identifier [read]
+      source: null
+    ExportAllDeclaration
+      exported: null
+      source: Literal ["other"]
+    ExportDefaultDeclaration
+      declaration: ArrowFunctionExpression
+        params: []
+        body: ImportExpression
+          source: Literal ["lazy"]
+          options: null
+        async: false
+OK: parsed without errors

@@ -4,6 +4,7 @@ import com.compiler.lexer.errors.LexicalErrorListener;
 import com.compiler.parser.engine.ParserRunner;
 import com.compiler.parser.errors.ParseErrorListener;
 import com.compiler.parser.output.TreePrinter;
+import com.compiler.ast.ASTBuilder;
 
 import java.io.FileDescriptor;
 import java.io.FileOutputStream;
@@ -15,7 +16,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 
 /**
- * Usage: Main [file.js | -] [--full] [--lisp] [--quiet]
+ * Usage: Main [file.js | -] [--parse-tree | --full] [--lisp] [--quiet]
  *   --full   do not fold pass-through rule chains in the printed tree
  *   --lisp   print the tree in LISP form
  *   --quiet  print only errors and the verdict line
@@ -31,6 +32,7 @@ public class Main {
 
     public static void main(String[] args) {
         String file = DEFAULT_FILE;
+        boolean parseTree = false;
         boolean full = false, lisp = false, quiet = false, errorTrees = false;
         int firstTest = 0;
         for (String arg : args) {
@@ -46,6 +48,7 @@ public class Main {
             }
             switch (arg) {
                 case "--error-trees": errorTrees = true; break;
+                case "--parse-tree": parseTree = true; break;
                 case "--full":  full = true;  break;
                 case "--lisp":  lisp = true;  break;
                 case "--quiet": quiet = true; break;
@@ -82,7 +85,7 @@ public class Main {
             System.exit(1);
         }
 
-        if (!quiet) {
+        if (!quiet && (parseTree || full || lisp)) {
             // Box-drawing characters: force UTF-8 whatever the platform default is.
             PrintStream out = new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8);
             out.print(lisp
@@ -95,6 +98,9 @@ public class Main {
             parseErrors.printErrors();
             System.out.println("FAILED: " + parseErrors.getErrors().size() + " syntax error(s)");
             System.exit(1);
+        }
+        if (!quiet && !parseTree && !full && !lisp) {
+            System.out.print(new ASTBuilder().visit(result.tree).prettyPrint(""));
         }
         System.out.println("OK: parsed without errors");
     }

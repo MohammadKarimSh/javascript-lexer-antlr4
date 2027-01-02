@@ -1,5 +1,18 @@
+# JavaScript Lexer, Parser and AST — ANTLR4
 
-# JavaScript Lexer — ANTLR4
+[تقرير المراحل الثلاث وشرح بناء الشجرة ورسوم UML وAST](docs/AST-AR.md)
+
+لطباعة الشجرة المجردة وتشغيل الاختبارات من جذر المشروع
+
+```bash
+bash scripts/build-parser.sh
+java -cp "build/classes:lib/*" com.compiler.parser.Main examples/ast/valid/01-basic.js
+bash scripts/run-parser-tests.sh
+bash scripts/run-ast-tests.sh
+```
+
+لعرض شجرة التحليل النحوي أضف `--parse-tree` إلى أمر Java.
+
 
 مشروع بناء محلّل معجمي (Lexical Analyzer) للغة JavaScript باستخدام **ANTLR 4.13.2** و **Java 21**.
 

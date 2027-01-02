@@ -75,6 +75,7 @@ public final class TreePrinter {
         if (cls.endsWith("Context")) {
             cls = cls.substring(0, cls.length() - "Context".length());
         }
+        if (cls.equalsIgnoreCase("Build" + rule)) return rule;
         boolean labelled = !cls.equalsIgnoreCase(rule);
         return labelled ? cls : rule;
     }

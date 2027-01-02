@@ -1,0 +1,149 @@
+Program
+  body:
+    FunctionDeclaration
+      id: Identifier [load]
+      params:
+        Identifier [url]
+      body: BlockStatement
+        body:
+          ReturnStatement
+            argument: AwaitExpression
+              argument: CallExpression
+                callee: Identifier [fetch]
+                arguments:
+                  Identifier [url]
+                optional: false
+      async: true
+      generator: false
+    VariableDeclaration
+      kind: const
+      declarations:
+        VariableDeclarator
+          id: Identifier [run]
+          init: ArrowFunctionExpression
+            params:
+              AssignmentPattern
+                left: Identifier [x]
+                right: Literal [1]
+              RestElement
+                argument: Identifier [args]
+            body: AwaitExpression
+              argument: CallExpression
+                callee: MemberExpression
+                  object: Identifier [api]
+                  property: Identifier [send]
+                  computed: false
+                  optional: true
+                arguments:
+                  Identifier [x]
+                  SpreadElement
+                    argument: Identifier [args]
+                optional: false
+            async: true
+    VariableDeclaration
+      kind: const
+      declarations:
+        VariableDeclarator
+          id: Identifier [select]
+          init: ArrowFunctionExpression
+            params:
+              Identifier [x]
+            body: ConditionalExpression
+              test: Identifier [x]
+              consequent: MemberExpression
+                object: Identifier [x]
+                property: Literal [0]
+                computed: true
+                optional: false
+              alternate: Literal [null]
+            async: false
+    VariableDeclaration
+      kind: const
+      declarations:
+        VariableDeclarator
+          id: Identifier [gen]
+          init: FunctionExpression
+            id: null
+            params: []
+            body: BlockStatement
+              body:
+                ExpressionStatement
+                  expression: YieldExpression
+                    argument: Literal [1]
+                    delegate: false
+            async: false
+            generator: true
+    VariableDeclaration
+      kind: let
+      declarations:
+        VariableDeclarator
+          id: ArrayPattern
+            elements:
+              Identifier [first]
+              null
+              RestElement
+                argument: Identifier [rest]
+          init: ArrayExpression
+            elements:
+              Literal [true]
+              null
+              SpreadElement
+                argument: Identifier [items]
+    VariableDeclaration
+      kind: let
+      declarations:
+        VariableDeclarator
+          id: ObjectPattern
+            properties:
+              Property
+                key: Identifier [name]
+                value: Identifier [n]
+                kind: init
+                computed: false
+                shorthand: false
+              Property
+                key: Identifier [age]
+                value: AssignmentPattern
+                  left: Identifier [age]
+                  right: Literal [5]
+                kind: init
+                computed: false
+                shorthand: true
+              RestElement
+                argument: Identifier [other]
+          init: Identifier [user]
+    VariableDeclaration
+      kind: const
+      declarations:
+        VariableDeclarator
+          id: Identifier [data]
+          init: ObjectExpression
+            properties:
+              Property
+                key: Identifier [n]
+                value: Identifier [n]
+                kind: init
+                computed: false
+                shorthand: true
+              Property
+                key: Identifier [key]
+                value: Identifier [age]
+                kind: init
+                computed: true
+                shorthand: false
+              SpreadElement
+                argument: Identifier [other]
+    ExpressionStatement
+      expression: CallExpression
+        callee: Identifier [log]
+        arguments:
+          TemplateLiteral
+            parts:
+              TemplateElement [Hello ]
+              Identifier [n]
+          SequenceExpression
+            expressions:
+              Identifier [a]
+              Identifier [b]
+        optional: false
+OK: parsed without errors

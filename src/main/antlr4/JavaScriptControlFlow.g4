@@ -8,66 +8,66 @@ options {
 
 // if / else
 ifStatement
-    : IF LPAREN expressionSequence RPAREN statement (ELSE statement)?
+    : IF LPAREN expressionSequence RPAREN statement (ELSE statement)? # BuildIfStatement
     ;
 
 // switch / case / default
 switchStatement
     : SWITCH LPAREN expressionSequence RPAREN
-      LBRACE caseClause* (defaultClause caseClause*)? RBRACE
+      LBRACE caseClause* (defaultClause caseClause*)? RBRACE # BuildSwitchStatement
     ;
 
 caseClause
-    : CASE expressionSequence COLON statement*
+    : CASE expressionSequence COLON statement* # BuildCaseClause
     ;
 
 defaultClause
-    : DEFAULT COLON statement*
+    : DEFAULT COLON statement* # BuildDefaultClause
     ;
 
 // for
 forStatement
     : FOR LPAREN forInitializer? SEMICOLON
-      expressionSequence? SEMICOLON
-      expressionSequence?
-      RPAREN statement
+      test=expressionSequence? SEMICOLON
+      update=expressionSequence?
+      RPAREN statement # BuildForStatement
     ;
 
 forInitializer
-    : VAR variableDeclarationList
-    | LET variableDeclarationList
-    | CONST constDeclarationList
-    | expressionSequence
+    : VAR variableDeclarationList # ForInitializerFromVAR
+    | LET variableDeclarationList # ForInitializerFromLET
+    | CONST constDeclarationList # ForInitializerFromCONST
+    | expressionSequence # ForInitializerFromExpressionSequence
     ;
 
 // for-in
 forInStatement
-    : FOR LPAREN (forDeclaration | expression) IN expressionSequence RPAREN statement
+    : FOR LPAREN (forDeclaration | expression) IN expressionSequence RPAREN statement # BuildForInStatement
     ;
 
 // for-of / for await-of
 forOfStatement
-    : FOR AWAIT? LPAREN (forDeclaration | expression) OF expression RPAREN statement
+    : FOR AWAIT? LPAREN (forDeclaration | expression) OF expression RPAREN statement # BuildForOfStatement
     ;
 
 // while
 whileStatement
-    : WHILE LPAREN expressionSequence RPAREN statement
+    : WHILE LPAREN expressionSequence RPAREN statement # BuildWhileStatement
     ;
 
 // do-while
 doWhileStatement
-    : DO statement WHILE LPAREN expressionSequence RPAREN SEMICOLON?
+    : DO statement WHILE LPAREN expressionSequence RPAREN SEMICOLON? # BuildDoWhileStatement
     ;
 
 // block
 block
-    : LBRACE statement* RBRACE
+    : LBRACE statement* RBRACE # BuildBlock
     ;
 
 // labels
 labelledStatement
-    : identifier COLON statement
+    : identifier COLON statement # BuildLabelledStatement
     ;
 
 // try / catch / finally
@@ -76,10 +76,10 @@ tryStatement
       (
           CATCH (LPAREN catchParameter RPAREN)? block (FINALLY block)?
         | FINALLY block
-      )
+      ) # BuildTryStatement
     ;
 
 catchParameter
-    : bindingIdentifier
-    | bindingPattern
+    : bindingIdentifier # CatchParameterFromBindingIdentifier
+    | bindingPattern # CatchParameterFromBindingPattern
     ;

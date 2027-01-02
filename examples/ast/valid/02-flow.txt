@@ -1,0 +1,124 @@
+Program
+  body:
+    LabeledStatement
+      label: Identifier [outer]
+      body: ForStatement
+        init: VariableDeclaration
+          kind: let
+          declarations:
+            VariableDeclarator
+              id: Identifier [i]
+              init: Literal [0]
+        test: BinaryExpression
+          operator: <
+          left: Identifier [i]
+          right: Literal [5]
+        update: UpdateExpression
+          operator: ++
+          argument: Identifier [i]
+          prefix: false
+        body: BlockStatement
+          body:
+            IfStatement
+              test: LogicalExpression
+                operator: ||
+                left: UnaryExpression
+                  operator: !
+                  argument: Identifier [ready]
+                right: BinaryExpression
+                  operator: ===
+                  left: Identifier [i]
+                  right: Literal [2]
+              consequent: ContinueStatement
+                label: null
+              alternate: ExpressionStatement
+                expression: AssignmentExpression
+                  operator: +=
+                  left: Identifier [sum]
+                  right: Identifier [i]
+            WhileStatement
+              test: Identifier [ready]
+              body: BreakStatement
+                label: Identifier [outer]
+    ForStatement
+      init: null
+      test: null
+      update: null
+      body: BreakStatement
+        label: null
+    ForInStatement
+      left: VariableDeclaration
+        kind: const
+        declarations:
+          VariableDeclarator
+            id: Identifier [k]
+            init: null
+      right: Identifier [obj]
+      body: DebuggerStatement
+    ForOfStatement
+      left: VariableDeclaration
+        kind: let
+        declarations:
+          VariableDeclarator
+            id: Identifier [item]
+            init: null
+      right: Identifier [items]
+      body: ExpressionStatement
+        expression: CallExpression
+          callee: Identifier [log]
+          arguments:
+            Identifier [item]
+          optional: false
+      await: false
+    DoWhileStatement
+      test: Identifier [x]
+      body: BlockStatement
+        body:
+          ExpressionStatement
+            expression: UpdateExpression
+              operator: --
+              argument: Identifier [x]
+              prefix: false
+    SwitchStatement
+      discriminant: Identifier [x]
+      cases:
+        SwitchCase
+          test: Literal [1]
+          consequent:
+            BreakStatement
+              label: null
+        SwitchCase
+          test: null
+          consequent:
+            EmptyStatement
+        SwitchCase
+          test: Literal [2]
+          consequent:
+            ExpressionStatement
+              expression: CallExpression
+                callee: Identifier [debug]
+                arguments: []
+                optional: false
+    TryStatement
+      block: BlockStatement
+        body:
+          ThrowStatement
+            argument: Identifier [x]
+      handler: CatchClause
+        param: Identifier [e]
+        body: BlockStatement
+          body:
+            ExpressionStatement
+              expression: CallExpression
+                callee: Identifier [log]
+                arguments:
+                  Identifier [e]
+                optional: false
+      finalizer: BlockStatement
+        body:
+          ExpressionStatement
+            expression: CallExpression
+              callee: Identifier [close]
+              arguments: []
+              optional: false
+OK: parsed without errors
